@@ -50,6 +50,7 @@ export default function Header() {
           <Link to="/blog">Blog</Link>
           <Link to="/contact">Contact</Link>
           <Link to="/team">Team</Link>
+          <Link to="/signup" className="md:hidden">Register</Link>
         </nav>
 
         <div className="flex items-center gap-4 text-[#23A6F0] md:gap-4">

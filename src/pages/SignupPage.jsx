@@ -4,6 +4,19 @@ import { useHistory } from "react-router-dom";
 import { toast } from "react-toastify";
 import api from "../api/axiosInstance";
 
+function isValidIban(value) {
+  const iban = value.replace(/\s/g, "").toUpperCase();
+  if (!/^TR\d{24}$/.test(iban)) return false;
+
+  // Move TR and the check digits to the end. T = 29, R = 27.
+  const digits = iban.slice(4) + "2927" + iban.slice(2, 4);
+  let remainder = 0;
+  for (const digit of digits) {
+    remainder = (remainder * 10 + Number(digit)) % 97;
+  }
+  return remainder === 1;
+}
+
 function SignupPage() {
   const [roles, setRoles] = useState([]);
   const [rolesLoading, setRolesLoading] = useState(true);
@@ -61,7 +74,7 @@ function SignupPage() {
         phone: formData.store.phone,
         tax_no: formData.store.tax_no,
         bank_account: formData.store.bank_account
-          .replaceAll(" ", "")
+          .replace(/\s/g, "")
           .toUpperCase(),
       };
     }
@@ -98,7 +111,7 @@ function SignupPage() {
           </p>
         </div>
 
-        <form onSubmit={handleSubmit(onSubmit)} className="mt-8 flex flex-col gap-5">
+        <form noValidate onSubmit={handleSubmit(onSubmit)} className="mt-8 flex flex-col gap-5">
           <label className="text-sm font-bold text-[#252B42]">
             Name
             <input
@@ -169,11 +182,14 @@ function SignupPage() {
           <label className="text-sm font-bold text-[#252B42]">
             Role
             <select
-              disabled={rolesLoading}
+              disabled={rolesLoading || roles.length === 0}
               className={inputStyle}
               {...register("role_id", { required: "Please select a role." })}
             >
               {rolesLoading && <option>Loading roles...</option>}
+              {!rolesLoading && roles.length === 0 && (
+                <option>Roles unavailable. Please reload the page.</option>
+              )}
               {roles.map((role) => (
                 <option key={role.id} value={role.id}>
                   {role.name}
@@ -256,9 +272,7 @@ function SignupPage() {
                   {...register("store.bank_account", {
                     required: "IBAN is required.",
                     validate: (value) =>
-                      /^TR\d{24}$/.test(
-                        value.replaceAll(" ", "").toUpperCase(),
-                      ) || "Enter a valid Türkiye IBAN address.",
+                      isValidIban(value) || "Enter a valid Turkish IBAN.",
                   })}
                 />
                 {errors.store?.bank_account && (
@@ -272,7 +286,7 @@ function SignupPage() {
 
           <button
             type="submit"
-            disabled={isSubmitting || rolesLoading}
+            disabled={isSubmitting || rolesLoading || roles.length === 0}
             className="mt-2 flex items-center justify-center gap-2 rounded-md bg-[#23A6F0] px-5 py-3 text-sm font-bold text-white disabled:cursor-not-allowed disabled:opacity-60"
           >
             {isSubmitting && (
