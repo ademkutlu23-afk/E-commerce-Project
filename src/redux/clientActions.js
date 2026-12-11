@@ -26,6 +26,21 @@ export function setRoles(roles) {
 
 let rolesRequest;
 
+export function loginUser(email, password, rememberMe) {
+  return async (dispatch) => {
+    const { data } = await api.post("/login", { email, password });
+    const { token, ...user } = data;
+
+    if (rememberMe && token) {
+      localStorage.setItem("token", token);
+    } else {
+      localStorage.removeItem("token");
+    }
+
+    dispatch(setUser({ ...user, email: user.email || email }));
+  };
+}
+
 export function fetchRoles() {
   return async (dispatch, getState) => {
     const { roles } = getState().client;

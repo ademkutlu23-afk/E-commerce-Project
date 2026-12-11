@@ -1,6 +1,7 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { useSelector } from "react-redux";
 import { ChevronDown, Heart, Menu, Search, ShoppingCart, User, X } from "lucide-react";
-import { Link } from "react-router-dom";
+import { Link, useLocation } from "react-router-dom";
 import facebookFirstBar from "../assets/facebookfirstbar.svg";
 import instagramFirstBar from "../assets/instagramfirstbar.svg";
 import youtubeFirstBar from "../assets/youtubefirstbar.svg";
@@ -8,6 +9,26 @@ import twitterFirstBar from "../assets/twitterfirstbar.svg";
 
 export default function Header() {
   const [menuOpen, setMenuOpen] = useState(false);
+  const [avatar, setAvatar] = useState(null);
+  const user = useSelector((state) => state.client.user);
+  const location = useLocation();
+  const loginLink = { pathname: "/login", state: { from: location } };
+
+  useEffect(() => {
+    if (!user.email || !window.crypto?.subtle) return;
+
+    let active = true;
+    const email = user.email.trim().toLowerCase();
+    const bytes = new TextEncoder().encode(email);
+    window.crypto.subtle.digest("SHA-256", bytes).then((buffer) => {
+      const hash = Array.from(new Uint8Array(buffer), (byte) =>
+        byte.toString(16).padStart(2, "0"),
+      ).join("");
+      if (active) setAvatar({ email: user.email, url: `https://gravatar.com/avatar/${hash}?s=64&d=mp` });
+    }).catch(() => {});
+
+    return () => { active = false; };
+  }, [user.email]);
 
   return (
     <header>
@@ -50,17 +71,30 @@ export default function Header() {
           <Link to="/blog">Blog</Link>
           <Link to="/contact">Contact</Link>
           <Link to="/team">Team</Link>
-          <Link to="/signup" className="md:hidden">Register</Link>
+          {!user.email && (
+            <div className="flex gap-3 md:hidden">
+              <Link to={loginLink}>Login</Link>
+              <Link to="/signup">Register</Link>
+            </div>
+          )}
         </nav>
 
         <div className="flex items-center gap-4 text-[#23A6F0] md:gap-4">
-          <Link
-            to="/signup"
-            className="hidden items-center gap-2 text-sm font-bold md:flex"
-          >
-            <User size={17} />
-            Login / Register
-          </Link>
+          {user.email ? (
+            <div className="flex items-center gap-2 text-sm font-bold">
+              {avatar?.email === user.email ? (
+                <img src={avatar.url} alt="" className="size-7 rounded-full" />
+              ) : <User size={17} />}
+              <span className="max-w-24 truncate md:max-w-40">{user.name || user.email}</span>
+            </div>
+          ) : (
+            <div className="hidden items-center gap-2 text-sm font-bold md:flex">
+              <User size={17} />
+              <Link to={loginLink}>Login</Link>
+              <span>/</span>
+              <Link to="/signup">Register</Link>
+            </div>
+          )}
 
           <button type="button" aria-label="Ara">
             <Search className="size-6 md:size-[18px]" />
