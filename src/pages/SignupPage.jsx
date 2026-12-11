@@ -3,6 +3,8 @@ import { useForm, useWatch } from "react-hook-form";
 import { useHistory } from "react-router-dom";
 import { toast } from "react-toastify";
 import api from "../api/axiosInstance";
+import { useDispatch, useSelector } from "react-redux";
+import { fetchRoles } from "../redux/clientActions.js";
 
 function isValidIban(value) {
   const iban = value.replace(/\s/g, "").toUpperCase();
@@ -18,7 +20,8 @@ function isValidIban(value) {
 }
 
 function SignupPage() {
-  const [roles, setRoles] = useState([]);
+  const roles = useSelector((state) => state.client.roles);
+  const dispatch = useDispatch();
   const [rolesLoading, setRolesLoading] = useState(true);
   const history = useHistory();
 
@@ -40,10 +43,9 @@ function SignupPage() {
   useEffect(() => {
     async function getRoles() {
       try {
-        const response = await api.get("/roles");
-        setRoles(response.data);
+        const data = await dispatch(fetchRoles());
 
-        const customer = response.data.find(
+        const customer = data.find(
           (role) => role.code === "customer",
         );
 
@@ -58,7 +60,7 @@ function SignupPage() {
     }
 
     getRoles();
-  }, [setValue]);
+  }, [dispatch, setValue]);
 
   async function onSubmit(formData) {
     const signupData = {
